@@ -1,36 +1,35 @@
 package com.nour.controller;
 
-import com.nour.dto.Dto;
+import com.nour.dto.VideoItem;
 import com.nour.service.YouTubeService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/videos")
+@CrossOrigin(origins = "*")
 public class VideoController {
 
-    private final YouTubeService youTubeService;
-
-    public VideoController(YouTubeService youTubeService) {
-        this.youTubeService = youTubeService;
-    }
+    @Autowired
+    private YouTubeService youTubeService;
 
     @GetMapping("/search")
-    public List<Dto.VideoResponse> searchVideos(
-            @RequestParam(defaultValue = "6") int childAge,
-            @RequestParam(defaultValue = "ar") String language,
-            @RequestParam(defaultValue = "") String interests,
-            @RequestParam(defaultValue = "false") boolean hasAutism,
-            @RequestParam(required = false) String category,
-            @RequestParam(required = false) String query) {
-
-        List<String> interestList = interests.isBlank()
-                ? Collections.emptyList()
-                : Arrays.asList(interests.split(","));
-
-        return youTubeService.searchVideos(childAge, language, interestList, hasAutism, category, query);
+    public ResponseEntity<List<VideoItem>> searchVideos(
+            @RequestParam(required = false) String query,
+            @RequestParam(required = false) String category) {
+        
+        String searchQuery = query != null ? query : "educational videos for children";
+        String videoCategory = category != null ? category : "education";
+        
+        List<VideoItem> videos = youTubeService.searchVideos(
+            searchQuery,
+            videoCategory,
+            10
+        );
+        
+        return ResponseEntity.ok(videos);
     }
 }

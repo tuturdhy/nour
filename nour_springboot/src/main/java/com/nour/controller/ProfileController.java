@@ -1,43 +1,54 @@
 package com.nour.controller;
 
-import com.nour.dto.Dto;
-import com.nour.service.GeminiService;
+import com.nour.dto.ChildProfile;
+import com.nour.model.User;
+import com.nour.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/profile")
+@CrossOrigin(origins = "*")
 public class ProfileController {
 
-    private final GeminiService geminiService;
+    @Autowired
+    private UserRepository userRepository;
 
-    public ProfileController(GeminiService geminiService) {
-        this.geminiService = geminiService;
+    @GetMapping("/{name}")
+    public ResponseEntity<ChildProfile> getProfile(@PathVariable String name) {
+        var userOpt = userRepository.findByName(name);
+        if (userOpt.isEmpty()) return ResponseEntity.notFound().build();
+        
+        User u = userOpt.get();
+        return ResponseEntity.ok(new ChildProfile(
+            u.getId(),
+            u.getChildName() != null ? u.getChildName() : u.getName(),
+            u.getAge(),  // ✅ Integer, peut être null
+            u.getLanguage() != null ? u.getLanguage() : "ar",
+            null, null,
+            u.isHasAutism(),  // ✅ boolean primitif dans User → OK
+            null, null, null,
+            u.getAvatarColor() != null ? u.getAvatarColor() : "#8AB4F8"
+        ));
     }
 
-    // ─── Profile ──────────────────────────────────────────────────────────────
-
-    /**
-     * Save or update a child profile. Currently just returns 200.
-     * You can extend this to store in a database (e.g. H2, PostgreSQL).
-     */
-    @PostMapping("/profiles")
-    public ResponseEntity<String> saveProfile(@RequestBody Dto.ChildProfileRequest profile) {
-        // TODO: persist to database
-        return ResponseEntity.ok("Profile saved for " + profile.name());
-    }
-
-    // ─── Learning Content ─────────────────────────────────────────────────────
-
-    @PostMapping("/learn/content")
-    public Dto.LearningResponse getLearningContent(@RequestBody Dto.LearningRequest request) {
-        return geminiService.generateLearningContent(request);
-    }
-
-    // ─── Health Check ─────────────────────────────────────────────────────────
-
-    @GetMapping("/health")
-    public ResponseEntity<String> health() {
-        return ResponseEntity.ok("Nour backend is running 🌟");
+    @PutMapping("/{name}")
+    public ResponseEntity<ChildProfile> updateProfile(
+            @PathVariable String name,
+            @RequestBody ChildProfile updates) {
+        
+        var userOpt = userRepository.findByName(name);
+        if (userOpt.isEmpty()) return ResponseEntity.notFound().build();
+        
+        User u = userOpt.get();
+        if (updates.getAge() != null) u.setAge(updates.getAge());  // ✅ Integer != null OK
+        if (updates.getLanguage() != null) u.setLanguage(updates.getLanguage());
+        if (updates.getAvatarColor() != null) u.setAvatarColor(updates.getAvatarColor());
+        if (updates.getCognitiveLevel() != null) u.setCognitiveLevel(updates.getCognitiveLevel());
+        if (updates.getHasAutism() != null && updates.getHasAutism()) u.setHasAutism(true);  // ✅ Boolean != null
+        
+        userRepository.save(u);
+        return ResponseEntity.ok(updates);
     }
 }

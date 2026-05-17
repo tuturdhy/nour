@@ -1,9 +1,13 @@
 package com.nour.controller;
 
-import com.nour.dto.*;
+import com.nour.dto.LoginRequest;
+import com.nour.dto.SignupRequest;
+import com.nour.dto.AuthResponse;
+import com.nour.dto.UserDTO;
 import com.nour.model.User;
 import com.nour.repository.UserRepository;
 import com.nour.config.JwtUtil;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
